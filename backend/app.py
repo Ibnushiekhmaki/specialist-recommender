@@ -8,7 +8,8 @@ app = Flask(__name__)
 
 @app.route("/")
 def home():
-    return "Specialist Recommender API is running."
+    # The web page lives in backend/static/index.html.
+    return app.send_static_file("index.html")
 
 
 @app.route("/api/hello")

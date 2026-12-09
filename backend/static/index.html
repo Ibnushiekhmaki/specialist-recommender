@@ -1,0 +1,208 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specialist Guide</title>
+<style>
+  body { margin: 0; background: #F4F7F6; color: #14282A; font-family: system-ui, Arial, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 20px 48px; }
+  .brand { font-weight: 700; color: #0B6B66; margin-bottom: 12px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  .lead { color: #4A6360; margin: 0 0 24px; }
+  label { display: block; font-weight: 600; margin: 20px 0 8px; }
+  input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px; font-size: 17px;
+          border: 1px solid #C4D3D0; border-radius: 12px; background: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row button, .chip { padding: 10px 14px; font-size: 16px; border: 1px solid #C4D3D0;
+          border-radius: 20px; background: #fff; color: #14282A; cursor: pointer; }
+  button.on { border: 2px solid #0B6B66; background: #D9F0EC; color: #0A4A46; font-weight: 600; }
+  #go { width: 100%; height: 54px; margin-top: 28px; font-size: 18px; font-weight: 600;
+        color: #fff; background: #0B6B66; border: 0; border-radius: 14px; cursor: pointer; }
+  .card { background: #fff; border: 1px solid #D5E0DE; border-radius: 16px; padding: 20px; margin-top: 24px; }
+  .small { color: #4A6360; font-size: 15px; margin-top: 8px; }
+  .big { font-size: 30px; font-weight: 700; color: #0A4A46; margin: 4px 0 8px; }
+  .bar { height: 10px; border-radius: 5px; background: #D5E0DE; margin: 6px 0 12px; }
+  .bar div { height: 10px; border-radius: 5px; background: #0B6B66; }
+  #error { margin-top: 20px; padding: 14px; border-radius: 12px; background: #FBE9E7; color: #7A1F12; }
+  .note { margin-top: 24px; padding: 14px; border-radius: 14px; background: #FDEFD9;
+          border: 1px solid #E8C48A; color: #5A3500; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Specialist Guide</div>
+  <h1>Which kind of doctor should you see?</h1>
+  <p class="lead">Answer a few simple questions. We will point you to the right type of specialist.</p>
+
+  <label for="age">Age</label>
+  <input id="age" type="number" min="0" max="120" placeholder="For example: 42">
+
+  <label>Gender</label>
+  <div class="row" id="gender">
+    <button type="button" data-value="male">Male</button>
+    <button type="button" data-value="female">Female</button>
+  </div>
+
+  <label>What are you feeling? Choose all that apply</label>
+  <div class="row" id="symptoms"></div>
+
+  <label>For how long?</label>
+  <div class="row" id="duration">
+    <button type="button" data-value="today">Today</button>
+    <button type="button" data-value="few days">A few days</button>
+    <button type="button" data-value="weeks">Weeks</button>
+    <button type="button" data-value="over 8 weeks">Over 8 weeks</button>
+  </div>
+
+  <label>Has this happened before?</label>
+  <div class="row" id="previous">
+    <button type="button" data-value="true">Yes</button>
+    <button type="button" data-value="false">No</button>
+  </div>
+
+  <label for="conditions">Known conditions (optional)</label>
+  <input id="conditions" type="text" placeholder="For example: high blood pressure">
+
+  <button id="go" type="button">Get recommendation</button>
+
+  <div id="error" hidden></div>
+  <div id="result" class="card" hidden></div>
+
+  <div class="note"><b>This is not a diagnosis.</b> If you have severe pain or trouble breathing, go to emergency care now.</div>
+</main>
+
+<script>
+// The page's memory: what the user has chosen so far.
+const state = { gender: null, duration: null, previous: null, symptoms: new Set() };
+
+// For groups where only one button can be chosen.
+function setupChoice(groupId, key) {
+  const buttons = document.querySelectorAll('#' + groupId + ' button');
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      buttons.forEach(function (other) { other.classList.remove('on'); });
+      button.classList.add('on');
+      let value = button.dataset.value;
+      // The server wants real true and false, not the words.
+      if (value === 'true') value = true;
+      if (value === 'false') value = false;
+      state[key] = value;
+    });
+  });
+}
+setupChoice('gender', 'gender');
+setupChoice('duration', 'duration');
+setupChoice('previous', 'previous');
+
+// Ask the server for the symptom list and make one button for each.
+async function loadSymptoms() {
+  const box = document.getElementById('symptoms');
+  try {
+    const reply = await fetch('/symptoms');
+    const data = await reply.json();
+    data.symptoms.forEach(function (name) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+      chip.addEventListener('click', function () {
+        if (state.symptoms.has(name)) {
+          state.symptoms.delete(name);
+          chip.classList.remove('on');
+        } else {
+          state.symptoms.add(name);
+          chip.classList.add('on');
+        }
+      });
+      box.appendChild(chip);
+    });
+  } catch (problem) {
+    box.textContent = 'Could not load the symptoms. Is the server running?';
+  }
+}
+loadSymptoms();
+
+// Small helper: add an element with plain text (safe, never raw HTML).
+function add(parent, tag, text, className) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if (className) element.className = className;
+  parent.appendChild(element);
+  return element;
+}
+
+function confidenceLabel(value) {
+  if (value >= 0.7) return 'High';
+  if (value >= 0.4) return 'Medium';
+  return 'Low';
+}
+
+function showResult(result) {
+  const out = document.getElementById('result');
+  out.innerHTML = '';
+  add(out, 'div', 'We suggest you see a', 'small');
+  add(out, 'div', result.specialist, 'big');
+  add(out, 'div', result.description || '', 'small');
+
+  const percent = Math.round(result.confidence * 100);
+  add(out, 'div', 'Confidence: ' + confidenceLabel(result.confidence) + ', ' + percent + '%', 'small');
+  const bar = add(out, 'div', '', 'bar');
+  const fill = document.createElement('div');
+  fill.style.width = percent + '%';
+  bar.appendChild(fill);
+
+  if (result.fallback) {
+    add(out, 'div', 'We could not match your symptoms to a specialist. Please visit the nearest General Practitioner first.', 'small');
+  } else {
+    add(out, 'div', 'Why: ' + result.matched_symptoms.join(', '), 'small');
+  }
+  if (result.other_candidates.length > 0) {
+    const names = result.other_candidates.map(function (c) { return c.specialist; });
+    add(out, 'div', 'Other possibilities: ' + names.join(', '), 'small');
+  }
+  out.hidden = false;
+}
+
+document.getElementById('go').addEventListener('click', async function () {
+  const errorBox = document.getElementById('error');
+  const resultBox = document.getElementById('result');
+  errorBox.hidden = true;
+  resultBox.hidden = true;
+
+  const ageText = document.getElementById('age').value;
+  const conditions = document.getElementById('conditions').value
+    .split(',')
+    .map(function (item) { return item.trim(); })
+    .filter(function (item) { return item !== ''; });
+
+  const patient = {
+    symptoms: Array.from(state.symptoms),
+    age: ageText === '' ? null : Number(ageText),
+    gender: state.gender,
+    duration: state.duration,
+    previous: state.previous,
+    history: conditions
+  };
+
+  try {
+    const reply = await fetch('/recommend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patient)
+    });
+    const body = await reply.json();
+    if (body.ok) {
+      showResult(body.result);
+    } else {
+      errorBox.textContent = body.error;
+      errorBox.hidden = false;
+    }
+  } catch (problem) {
+    errorBox.textContent = 'Could not reach the server. Is it running?';
+    errorBox.hidden = false;
+  }
+});
+</script>
+</body>
+</html>
