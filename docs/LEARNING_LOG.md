@@ -74,3 +74,21 @@ What I learned (concepts): Validation (checking input before using it), raising 
 Problems and how I solved them: None today. The first run failed as expected because the file did not exist yet
 Evidence: Commit f3f266c; 6 new tests passing
 Plan for next session: Join the validation to the engine in one function, then make the first web route
+
+Date: 1 November 2026
+Where I stopped: recommend() finished and pushed; web route not started
+Goal for the day: Join the input checks and the rule engine in one function
+What I did: Wrote 3 tests first and watched them fail, then wrote recommend(). It checks the patient's answers, sends the symptoms to the rule engine, and returns one reply. A bad request now returns a clear error instead of crashing
+What I learned (concepts): One function that joins two parts, a reply that always has the same shape ("ok" true with a result, or "ok" false with an error), catching only the error I expect with try and except ValueError
+Problems and how I solved them: None today. The first run failed as expected because the function did not exist yet
+Evidence: Commits dd0f75d, f2ff274; 14 tests passing
+Plan for next session: Make the first web route
+
+Date: 9 December 2026
+Where I stopped: First web route finished and pushed; no web page yet
+Goal for the day: Make a web route that receives a patient's answers and returns the recommendation
+What I did: Wrote 3 tests first and watched them fail with 404 not found. Then added a /recommend route to the existing app.py. All 17 tests pass. Started the real server and sent one real request from PowerShell. The reply was Cardiologist with confidence 0.5 and the General Practitioner as the other candidate
+What I learned (concepts): What a route is, POST compared with GET, reading the JSON a client sends, status codes 200 (success) and 400 (the request was wrong), Flask's test client (a pretend browser for tests), why the route only receives and replies while recommend() does the thinking
+Problems and how I solved them: I had not created the new test file at first, so the tests could not run. I created it and ran it again. I also read the old app.py before changing it, so I did not overwrite it by mistake
+Evidence: Commit dcfe727; 17 tests passing
+Plan for next session: Make a simple web page with the form that calls /recommend
