@@ -1,5 +1,6 @@
-from flask import Flask, jsonify, request
+﻿from flask import Flask, jsonify, request
 
+from database import get_all_symptoms
 from recommender import recommend
 
 app = Flask(__name__)
@@ -13,6 +14,12 @@ def home():
 @app.route("/api/hello")
 def hello():
     return jsonify({"message": "Hello from Flask", "status": "ok"})
+
+
+@app.route("/symptoms")
+def symptoms_route():
+    # The list the web page turns into buttons.
+    return jsonify({"ok": True, "symptoms": get_all_symptoms()})
 
 
 @app.route("/recommend", methods=["POST"])

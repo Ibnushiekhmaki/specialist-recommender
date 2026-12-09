@@ -31,5 +31,15 @@ def create_tables():
     conn.close()
     print("Tables created successfully.")
 
+def get_all_symptoms():
+    # Every different symptom name in the rules, once each, in A to Z order.
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT DISTINCT symptom_tag FROM symptom_rules ORDER BY symptom_tag")
+    rows = cursor.fetchall()
+    conn.close()
+    # Each row looks like ("chest pain",); keep only the text.
+    return [row[0] for row in rows]
+
 if __name__ == "__main__":
     create_tables()
